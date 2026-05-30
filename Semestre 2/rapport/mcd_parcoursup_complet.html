@@ -1,0 +1,431 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+#app{padding:8px 0 16px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.btn{font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s}
+.btn:hover,.btn.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+.search{flex:1;min-width:120px;max-width:220px;font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);outline:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative;z-index:1}
+.svg-layer{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:visible}
+.wrap{position:relative}
+.tbl{border-radius:8px;overflow:hidden;border:1.5px solid;transition:box-shadow .15s}
+.tbl:hover{box-shadow:0 0 0 2px var(--color-border-primary)}
+.tbl.hl{box-shadow:0 0 0 2.5px #378ADD}
+.thead{padding:6px 9px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+.tname{font-size:12px;font-weight:500}
+.tbadge{font-size:9px;padding:1px 5px;border-radius:10px;font-weight:500}
+.tsep{height:1px}
+.rows{}
+.row{display:flex;align-items:center;gap:3px;padding:1px 8px;min-height:20px}
+.row.calc{opacity:.45;text-decoration:line-through}
+.row.hidden{display:none}
+.row.found{background:rgba(55,138,221,.12)}
+.nm{font-family:var(--font-mono);font-size:10.5px;color:var(--color-text-primary);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nnum{font-family:var(--font-mono);font-size:9px;color:var(--color-text-tertiary);width:26px;flex-shrink:0}
+.ty{font-family:var(--font-mono);font-size:9px;color:var(--color-text-tertiary);margin-left:auto;flex-shrink:0;white-space:nowrap}
+.pk,.fk,.cx{font-size:8px;padding:1px 3px;border-radius:2px;font-weight:500;flex-shrink:0;line-height:1.5}
+.pk{background:#FAEEDA;color:#854F0B}
+.fk{background:#E6F1FB;color:#185FA5}
+.cx{background:#FCEBEB;color:#A32D2D}
+.more-btn{font-size:10px;padding:2px 8px 4px;color:var(--color-text-tertiary);cursor:pointer;display:flex;align-items:center;gap:3px}
+.more-btn:hover{color:var(--color-text-secondary)}
+.more-rows{display:none}
+.more-rows.open{display:block}
+.collapsed .rows,.collapsed .more-btn,.collapsed .more-rows{display:none}
+.collapsed .tsep{display:none}
+.calcsec{margin-top:12px;padding:10px;border-radius:8px;border:1px dashed var(--color-border-secondary)}
+.calctitle{font-size:11px;font-weight:500;color:var(--color-text-danger);margin-bottom:6px}
+.calcgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.calcitem{font-family:var(--font-mono);font-size:10px;padding:3px 7px;border-radius:4px;background:var(--color-background-secondary);color:var(--color-text-tertiary)}
+.calcitem b{color:var(--color-text-danger)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--color-border-tertiary)}
+.li{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--color-text-secondary)}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.c-geo .tbl{background:#EEEDFE;border-color:#AFA9EC}.c-geo .thead{background:#CECBF6}.c-geo .tname{color:#3C3489}.c-geo .tsep{background:#AFA9EC}.c-geo .tbadge{background:#CECBF6;color:#3C3489}
+.c-acad .tbl{background:#E1F5EE;border-color:#5DCAA5}.c-acad .thead{background:#9FE1CB}.c-acad .tname{color:#085041}.c-acad .tsep{background:#5DCAA5}.c-acad .tbadge{background:#9FE1CB;color:#085041}
+.c-offr .tbl{background:#FAEEDA;border-color:#EF9F27}.c-offr .thead{background:#FAC775}.c-offr .tname{color:#633806}.c-offr .tsep{background:#EF9F27}.c-offr .tbadge{background:#FAC775;color:#633806}
+.c-stat .tbl{background:#FAECE7;border-color:#F0997B}.c-stat .thead{background:#F5C4B3}.c-stat .tname{color:#712B13}.c-stat .tsep{background:#F0997B}.c-stat .tbadge{background:#F5C4B3;color:#712B13}
+@media(prefers-color-scheme:dark){
+.pk{background:#633806;color:#FAC775}.fk{background:#0C447C;color:#85B7EB}.cx{background:#501313;color:#F09595}
+.c-geo .tbl{background:#26215C;border-color:#534AB7}.c-geo .thead{background:#3C3489}.c-geo .tname{color:#CECBF6}.c-geo .tsep{background:#534AB7}.c-geo .tbadge{background:#3C3489;color:#CECBF6}
+.c-acad .tbl{background:#04342C;border-color:#0F6E56}.c-acad .thead{background:#085041}.c-acad .tname{color:#9FE1CB}.c-acad .tsep{background:#0F6E56}.c-acad .tbadge{background:#085041;color:#9FE1CB}
+.c-offr .tbl{background:#412402;border-color:#854F0B}.c-offr .thead{background:#633806}.c-offr .tname{color:#FAC775}.c-offr .tsep{background:#854F0B}.c-offr .tbadge{background:#633806;color:#FAC775}
+.c-stat .tbl{background:#4A1B0C;border-color:#993C1D}.c-stat .thead{background:#712B13}.c-stat .tname{color:#F5C4B3}.c-stat .tsep{background:#993C1D}.c-stat .tbadge{background:#712B13;color:#F5C4B3}
+}
+</style>
+
+<div id="app">
+<div class="toolbar">
+  <button class="btn active" id="btn-all" onclick="setView('all')">Toutes les colonnes</button>
+  <button class="btn" id="btn-key" onclick="setView('key')">PK/FK seulement</button>
+  <button class="btn" id="btn-nocal" onclick="setView('nocal')">Sans calculées</button>
+  <input class="search" id="search" placeholder="Rechercher une colonne..." oninput="doSearch(this.value)">
+</div>
+
+<div class="wrap" id="wrap">
+<svg class="svg-layer" id="svg"></svg>
+<div class="grid" id="grid">
+</div>
+</div>
+
+<div class="calcsec">
+<div class="calctitle">Colonnes exclues — calculables par requête SQL (ne pas mettre dans les tables)</div>
+<div class="calcgrid" id="calcgrid"></div>
+</div>
+
+<div class="legend">
+  <div class="li"><div class="ld" style="background:#CECBF6;border:1px solid #AFA9EC"></div>Géographie</div>
+  <div class="li"><div class="ld" style="background:#9FE1CB;border:1px solid #5DCAA5"></div>Académique</div>
+  <div class="li"><div class="ld" style="background:#FAC775;border:1px solid #EF9F27"></div>Offre (liaison)</div>
+  <div class="li"><div class="ld" style="background:#F5C4B3;border:1px solid #F0997B"></div>Statistiques</div>
+  <div class="li"><div class="ld" style="background:#FAEEDA;border:1px solid #EF9F27"></div>PK</div>
+  <div class="li"><div class="ld" style="background:#E6F1FB;border:1px solid #85B7EB"></div>FK</div>
+  <div class="li"><div class="ld" style="background:#FCEBEB;border:1px solid #F09595"></div>Calculée (exclue)</div>
+  <div style="font-size:10px;color:var(--color-text-tertiary);margin-left:auto">Cliquer entête = replier · Hover = surbrillance</div>
+</div>
+</div>
+
+<script>
+const TABLES = [
+{id:'dept',  name:'Departement',   cat:'c-geo',  cnt:'4 attr.',
+ rows:[
+  {n:'n5', name:'code_dept',    type:'char(2)',     pk:true},
+  {n:'n6', name:'nom_dept',     type:'varchar(50)'},
+  {n:'n7', name:'region',       type:'varchar(60)'},
+  {n:'n8', name:'academie',     type:'varchar(60)'},
+ ]},
+{id:'comm',  name:'Commune',       cat:'c-geo',  cnt:'2 attr.',
+ rows:[
+  {n:'n9',  name:'nom_commune',  type:'varchar(80)', pk:true},
+  {n:'n5',  name:'code_dept',    type:'char(2)',      fk:true, ref:'Departement'},
+ ]},
+{id:'etab',  name:'Etablissement', cat:'c-acad', cnt:'6 attr.',
+ rows:[
+  {n:'n3',   name:'code_uai',    type:'char(8)',      pk:true},
+  {n:'n4',   name:'nom',         type:'varchar(150)'},
+  {n:'n2',   name:'statut',      type:'varchar(50)'},
+  {n:'n117', name:'etab_id_paysage', type:'varchar(50)'},
+  {n:'n118', name:'compo_id_paysage',type:'varchar(50)'},
+  {n:'n9',   name:'nom_commune', type:'varchar(80)',  fk:true, ref:'Commune'},
+ ]},
+{id:'empty1', empty:true},
+{id:'form',  name:'Formation',     cat:'c-acad', cnt:'10 attr.',
+ rows:[
+  {n:'n110',name:'code_formation',type:'int',         pk:true},
+  {n:'n10', name:'filiere',       type:'varchar(200)'},
+  {n:'n11', name:'selectivite',   type:'varchar(30)'},
+  {n:'n12', name:'filiere_agregee',type:'varchar(80)'},
+  {n:'n13', name:'filiere_detaillee',type:'varchar(200)'},
+  {n:'n14', name:'filiere_bis',   type:'varchar(80)'},
+  {n:'n15', name:'filiere_det_bis',type:'varchar(100)'},
+  {n:'n16', name:'filiere_tres_det',type:'varchar(200)'},
+  {n:'n111',name:'concours_communs',type:'varchar(200)'},
+  {n:'n112',name:'url_parcoursup',type:'varchar(255)'},
+ ]},
+{id:'offr',  name:'Offre',         cat:'c-offr', cnt:'13 attr.',
+ rows:[
+  {n:'n3',  name:'code_uai',      type:'char(8)',      pk:true, fk:true, ref:'Etablissement'},
+  {n:'n110',name:'code_formation',type:'int',           pk:true, fk:true, ref:'Formation'},
+  {n:'n1',  name:'annee',         type:'int'},
+  {n:'n17', name:'coords_gps',    type:'varchar(30)'},
+  {n:'n18', name:'capacite',      type:'int'},
+  {n:'n102',name:'regroupement1', type:'varchar(100)'},
+  {n:'n103',name:'rang_dernier_g1',type:'int'},
+  {n:'n104',name:'regroupement2', type:'varchar(100)'},
+  {n:'n105',name:'rang_dernier_g2',type:'int'},
+  {n:'n106',name:'regroupement3', type:'varchar(100)'},
+  {n:'n107',name:'rang_dernier_g3',type:'int'},
+  {n:'n108',name:'list_com',      type:'varchar(100)'},
+  {n:'n109',name:'tri',           type:'varchar(50)'},
+ ]},
+{id:'stca',  name:'Stats candidats',cat:'c-stat',cnt:'19 attr.',
+ rows:[
+  {n:'n3',  name:'code_uai',      type:'char(8)',      fk:true, ref:'Offre'},
+  {n:'n110',name:'code_formation',type:'int',           fk:true, ref:'Offre'},
+  {n:'n1',  name:'annee',         type:'int',           fk:true, ref:'Offre'},
+  {n:'n19', name:'nb_candidats',  type:'int'},
+  {n:'n20', name:'nb_cand_femmes',type:'int'},
+  {n:'n21', name:'nb_cand_ph1',   type:'int'},
+  {n:'n22', name:'nb_cand_internat',type:'int'},
+  {n:'n23', name:'nb_bg_ph1',     type:'int'},
+  {n:'n24', name:'nb_bg_brs_ph1', type:'int'},
+  {n:'n25', name:'nb_bt_ph1',     type:'int'},
+  {n:'n26', name:'nb_bt_brs_ph1', type:'int'},
+  {n:'n27', name:'nb_bp_ph1',     type:'int'},
+  {n:'n28', name:'nb_bp_brs_ph1', type:'int'},
+  {n:'n29', name:'nb_autres_ph1', type:'int'},
+  {n:'n30', name:'nb_cand_ph2',   type:'int'},
+  {n:'n31', name:'nb_bg_ph2',     type:'int'},
+  {n:'n32', name:'nb_bt_ph2',     type:'int'},
+  {n:'n33', name:'nb_bp_ph2',     type:'int'},
+  {n:'n34', name:'nb_autres_ph2', type:'int'},
+ ]},
+{id:'stcl',  name:'Stats classés', cat:'c-stat', cnt:'20 attr.',
+ rows:[
+  {n:'n3',  name:'code_uai',      type:'char(8)',      fk:true, ref:'Offre'},
+  {n:'n110',name:'code_formation',type:'int',           fk:true, ref:'Offre'},
+  {n:'n1',  name:'annee',         type:'int',           fk:true, ref:'Offre'},
+  {n:'n35', name:'nb_classes_ph1',type:'int'},
+  {n:'n36', name:'nb_classes_ph2',type:'int'},
+  {n:'n37', name:'nb_classes_internat',type:'int'},
+  {n:'n38', name:'nb_classes_h_internat',type:'int'},
+  {n:'n39', name:'nb_bg_classes', type:'int'},
+  {n:'n40', name:'nb_bg_brs_cl',  type:'int'},
+  {n:'n41', name:'nb_bt_classes', type:'int'},
+  {n:'n42', name:'nb_bt_brs_cl',  type:'int'},
+  {n:'n43', name:'nb_bp_classes', type:'int'},
+  {n:'n44', name:'nb_bp_brs_cl',  type:'int'},
+  {n:'n45', name:'nb_autres_cl',  type:'int'},
+  {n:'n46', name:'nb_propositions',type:'int'},
+  {n:'n95', name:'nb_tg_prop',    type:'int'},
+  {n:'n96', name:'nb_tg_brs_prop',type:'int'},
+  {n:'n97', name:'nb_tt_prop',    type:'int'},
+  {n:'n98', name:'nb_tt_brs_prop',type:'int'},
+  {n:'n99', name:'nb_tp_prop',    type:'int'},
+  {n:'n100',name:'nb_tp_brs_prop',type:'int'},
+  {n:'n101',name:'nb_autres_prop',type:'int'},
+ ]},
+{id:'stad',  name:'Stats admis',   cat:'c-stat', cnt:'27 attr.',
+ rows:[
+  {n:'n3',  name:'code_uai',      type:'char(8)',      fk:true, ref:'Offre'},
+  {n:'n110',name:'code_formation',type:'int',           fk:true, ref:'Offre'},
+  {n:'n1',  name:'annee',         type:'int',           fk:true, ref:'Offre'},
+  {n:'n47', name:'nb_admis',      type:'int'},
+  {n:'n48', name:'nb_admises',    type:'int'},
+  {n:'n49', name:'nb_admis_ph1',  type:'int'},
+  {n:'n50', name:'nb_admis_ph2',  type:'int'},
+  {n:'n51', name:'nb_admis_ouverture',type:'int'},
+  {n:'n52', name:'nb_admis_avt_bac',type:'int'},
+  {n:'n53', name:'nb_admis_avt_fin',type:'int'},
+  {n:'n54', name:'nb_admis_internat',type:'int'},
+  {n:'n55', name:'nb_admis_boursiers',type:'int'},
+  {n:'n57', name:'nb_admis_bg',   type:'int'},
+  {n:'n58', name:'nb_admis_bt',   type:'int'},
+  {n:'n59', name:'nb_admis_bp',   type:'int'},
+  {n:'n60', name:'nb_admis_autres',type:'int'},
+  {n:'n61', name:'nb_sans_info_mention',type:'int'},
+  {n:'n62', name:'nb_sans_mention',type:'int'},
+  {n:'n63', name:'nb_mention_ab', type:'int'},
+  {n:'n64', name:'nb_mention_b',  type:'int'},
+  {n:'n65', name:'nb_mention_tb', type:'int'},
+  {n:'n66', name:'nb_mention_tbf',type:'int'},
+  {n:'n67', name:'nb_bg_mention', type:'int'},
+  {n:'n68', name:'nb_bt_mention', type:'int'},
+  {n:'n69', name:'nb_bp_mention', type:'int'},
+  {n:'n70', name:'nb_meme_etab',  type:'int'},
+  {n:'n71', name:'nb_meme_etab_f',type:'int'},
+  {n:'n72', name:'nb_meme_acad',  type:'int'},
+  {n:'n73', name:'nb_meme_acad_pv',type:'int'},
+ ]},
+];
+
+const CALC = [
+  {n:'n56', f:'n57 + n58 + n59', label:'nb_admis_neobac (admis néo-bac total)'},
+  {n:'n74', f:'n51 / n47 × 100', label:"% admis dès ouverture"},
+  {n:'n75', f:'n52 / n47 × 100', label:"% admis avant bac"},
+  {n:'n76', f:'n53 / n47 × 100', label:"% admis avant fin procédure"},
+  {n:'n77', f:'n48 / n47 × 100', label:"% filles admises"},
+  {n:'n78', f:'n72 / n56 × 100', label:"% même académie"},
+  {n:'n79', f:'n73 / n56 × 100', label:"% même acad. Paris"},
+  {n:'n80', f:'n70 / n56 × 100', label:"% même établissement"},
+  {n:'n81', f:'n55 / n56 × 100', label:"% boursiers admis"},
+  {n:'n82', f:'n56 / n47 × 100', label:"% néo-bacheliers admis"},
+  {n:'n83', f:'n61 / n56 × 100', label:"% sans info mention"},
+  {n:'n84', f:'n62 / n56 × 100', label:"% sans mention"},
+  {n:'n85', f:'n63 / n56 × 100', label:"% mention AB"},
+  {n:'n86', f:'n64 / n56 × 100', label:"% mention B"},
+  {n:'n87', f:'n65 / n56 × 100', label:"% mention TB"},
+  {n:'n88', f:'n66 / n56 × 100', label:"% mention TB félicitations"},
+  {n:'n89', f:'n57 / n56 × 100', label:"% admis BG"},
+  {n:'n90', f:'n67 / n57 × 100', label:"% mention BG"},
+  {n:'n91', f:'n58 / n56 × 100', label:"% admis BT"},
+  {n:'n92', f:'n68 / n58 × 100', label:"% mention BT"},
+  {n:'n93', f:'n59 / n56 × 100', label:"% admis BP"},
+  {n:'n94', f:'n69 / n59 × 100', label:"% mention BP"},
+  {n:'n113',f:'n47 / n19 × 100', label:"Taux d'accès global"},
+  {n:'n114',f:'n95 / n19 × 100', label:"Part term. générales prop."},
+  {n:'n115',f:'n97 / n19 × 100', label:"Part term. techno prop."},
+  {n:'n116',f:'n99 / n19 × 100', label:"Part term. pro prop."},
+];
+
+const RELS = [
+  {a:'dept', as:'right', b:'comm', bs:'left', ac:'1,1', bc:'1,N', col:'#7F77DD'},
+  {a:'comm', as:'right', b:'etab', bs:'left', ac:'1,1', bc:'1,N', col:'#7F77DD'},
+  {a:'etab', as:'bot',   b:'offr', bs:'top',  ac:'1,1', bc:'1,N', col:'#1D9E75'},
+  {a:'form', as:'right', b:'offr', bs:'left',  ac:'1,1', bc:'1,N', col:'#1D9E75'},
+  {a:'offr', as:'bot',   b:'stca', bs:'top',   ac:'1,1', bc:'1,1', col:'#BA7517', bend:'left'},
+  {a:'offr', as:'bot',   b:'stcl', bs:'top',   ac:'1,1', bc:'1,1', col:'#BA7517'},
+  {a:'offr', as:'bot',   b:'stad', bs:'top',   ac:'1,1', bc:'1,1', col:'#BA7517', bend:'right'},
+];
+
+const MAXVIS = 5;
+let curView = 'all';
+
+function renderTables(){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  TABLES.forEach(t => {
+    const cell = document.createElement('div');
+    if(t.empty){ cell.style.minHeight='10px'; grid.appendChild(cell); return; }
+    cell.className = t.cat;
+    cell.id = 'cell-'+t.id;
+    const visRows = t.rows.slice(0, MAXVIS);
+    const moreRows = t.rows.slice(MAXVIS);
+    cell.innerHTML = `
+      <div class="tbl" id="tbl-${t.id}">
+        <div class="thead" onclick="toggle('${t.id}')">
+          <span class="tname">${t.name}</span>
+          <span class="tbadge">${t.rows.length} col.</span>
+        </div>
+        <div class="tsep"></div>
+        <div class="rows" id="rows-${t.id}">
+          ${visRows.map(r=>rowHtml(r)).join('')}
+          ${moreRows.length ? `
+            <div class="more-rows" id="more-${t.id}">
+              ${moreRows.map(r=>rowHtml(r)).join('')}
+            </div>
+            <div class="more-btn" onclick="toggleMore('${t.id}',this)">
+              <span>▾</span><span id="morelbl-${t.id}">+${moreRows.length} colonnes</span>
+            </div>
+          ` : ''}
+        </div>
+      </div>`;
+    grid.appendChild(cell);
+    const tbl = cell.querySelector('.tbl');
+    tbl.addEventListener('mouseenter',()=>hlRel(t.id,true));
+    tbl.addEventListener('mouseleave',()=>hlRel(t.id,false));
+  });
+}
+
+function rowHtml(r){
+  const pkBadge = r.pk ? '<span class="pk">PK</span>' : '';
+  const fkBadge = r.fk ? '<span class="fk">FK</span>' : '';
+  return `<div class="row" data-n="${r.n}" data-name="${r.name}">
+    <span class="nnum">${r.n}</span>
+    ${pkBadge}${fkBadge}
+    <span class="nm" title="${r.name}">${r.name}</span>
+    <span class="ty">${r.type||''}</span>
+  </div>`;
+}
+
+function toggle(id){
+  const tbl = document.getElementById('tbl-'+id);
+  tbl.classList.toggle('collapsed');
+  setTimeout(draw,60);
+}
+
+function toggleMore(id, btn){
+  const el = document.getElementById('more-'+id);
+  const lbl = document.getElementById('morelbl-'+id);
+  const open = el.classList.toggle('open');
+  btn.querySelector('span').textContent = open ? '▴' : '▾';
+  lbl.textContent = open ? 'Réduire' : '+'+el.querySelectorAll('.row').length+' colonnes';
+  setTimeout(draw,60);
+}
+
+function hlRel(id,on){
+  TABLES.forEach(t=>{if(t.empty)return;document.getElementById('tbl-'+t.id).classList.remove('hl')});
+  if(!on)return;
+  RELS.forEach(r=>{
+    if(r.a===id||r.b===id){
+      document.getElementById('tbl-'+r.a)?.classList.add('hl');
+      document.getElementById('tbl-'+r.b)?.classList.add('hl');
+    }
+  });
+}
+
+function setView(v){
+  curView = v;
+  document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+v).classList.add('active');
+  document.querySelectorAll('.row').forEach(row=>{
+    const hasPk = row.querySelector('.pk');
+    const hasFk = row.querySelector('.fk');
+    if(v==='key') row.classList.toggle('hidden', !hasPk && !hasFk);
+    else row.classList.remove('hidden');
+  });
+  setTimeout(draw,60);
+}
+
+function doSearch(q){
+  const val = q.toLowerCase().trim();
+  document.querySelectorAll('.row').forEach(row=>{
+    const n = row.dataset.n||'';
+    const nm = row.dataset.name||'';
+    row.classList.toggle('found', val.length>0 && (n.includes(val)||nm.includes(val)));
+    if(val.length>0 && row.classList.contains('found') && row.closest('.more-rows')){
+      const id = row.closest('.more-rows').id.replace('more-','');
+      const el = document.getElementById('more-'+id);
+      if(el && !el.classList.contains('open')){
+        el.classList.add('open');
+        const btn = el.nextElementSibling;
+        if(btn) btn.querySelector('span').textContent='▴';
+        const lbl = document.getElementById('morelbl-'+id);
+        if(lbl) lbl.textContent='Réduire';
+      }
+    }
+  });
+}
+
+function renderCalc(){
+  const g = document.getElementById('calcgrid');
+  g.innerHTML = CALC.map(c=>`
+    <div class="calcitem"><b>${c.n}</b> = ${c.f} <span style="opacity:.7">· ${c.label}</span></div>
+  `).join('');
+}
+
+function pts(id){
+  const wrap = document.getElementById('wrap');
+  const el = document.getElementById('tbl-'+id);
+  if(!wrap||!el) return null;
+  const wr = wrap.getBoundingClientRect(), er = el.getBoundingClientRect();
+  const l=er.left-wr.left, t=er.top-wr.top, r=er.right-wr.left, b=er.bottom-wr.top;
+  return{
+    top:{x:(l+r)/2,y:t}, bot:{x:(l+r)/2,y:b},
+    left:{x:l,y:(t+b)/2}, right:{x:r,y:(t+b)/2}
+  };
+}
+
+function draw(){
+  const svg = document.getElementById('svg');
+  const wrap = document.getElementById('wrap');
+  if(!svg||!wrap) return;
+  svg.setAttribute('height', wrap.scrollHeight+'px');
+  let h = `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+  for(const r of RELS){
+    const A=pts(r.a), B=pts(r.b);
+    if(!A||!B) continue;
+    const a=A[r.as], b=B[r.bs];
+    let d, mlx, mly;
+    if(r.as==='right'){
+      d=`M${a.x} ${a.y}L${b.x} ${b.y}`;
+      mlx=(a.x+b.x)/2; mly=a.y-10;
+    } else if(r.bend==='left'){
+      const bx = A.bot.x - 20, my=(A.bot.y+B.top.y)/2;
+      d=`M${bx} ${A.bot.y}L${bx} ${my}L${B.top.x} ${my}L${B.top.x} ${B.top.y}`;
+      mlx=bx+18; mly=my-6;
+    } else if(r.bend==='right'){
+      const bx = A.bot.x + 20, my=(A.bot.y+B.top.y)/2;
+      d=`M${bx} ${A.bot.y}L${bx} ${my}L${B.top.x} ${my}L${B.top.x} ${B.top.y}`;
+      mlx=bx+18; mly=my-6;
+    } else {
+      d=`M${A.bot.x} ${A.bot.y}L${B.top.x} ${B.top.y}`;
+      mlx=(A.bot.x+B.top.x)/2+6; mly=(A.bot.y+B.top.y)/2;
+    }
+    h+=`<path d="${d}" fill="none" stroke="${r.col}" stroke-width="1.5" marker-end="url(#ah)"/>`;
+    const card = `${r.ac}→${r.bc}`;
+    const tw = card.length*5.5+10;
+    h+=`<rect x="${mlx-tw/2}" y="${mly-8}" width="${tw}" height="13" rx="6" fill="var(--color-background-primary)" stroke="${r.col}" stroke-width="0.7"/>`;
+    h+=`<text x="${mlx}" y="${mly-1}" text-anchor="middle" dominant-baseline="central" font-size="8.5" font-family="var(--font-sans)" fill="${r.col}" font-weight="500">${card}</text>`;
+  }
+  svg.innerHTML = h;
+}
+
+renderTables();
+renderCalc();
+let n=0; const go=()=>{if(++n<20){requestAnimationFrame(()=>{draw();setTimeout(go,80);})}};
+go();
+window.addEventListener('resize',draw);
+</script>
